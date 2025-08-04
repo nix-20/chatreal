@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f0f0f0; }
+    #chatBox { border: 1px solid #ccc; height: 300px; overflow-y: scroll; padding: 10px; background: #fff; margin-bottom: 10px; }
+    #login, #chat { display: none; }
+    input { padding: 5px; }
+    button { padding: 5px 10px; }
+  </style>
+</head>
+<body>
+
+  <h2>Chat Privata</h2>
+
+  <div id="login">
+    <input type="password" id="codeInput" placeholder="Inserisci codice" />
+    <button onclick="checkCode()">Entra</button>
+  </div>
+
+  <div id="chat">
+    <div id="chatBox"></div>
+    <input type="text" id="messageInput" placeholder="Scrivi un messaggio..." />
+    <button onclick="sendMessage()">Invia</button>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+   const firebaseConfig = {
+  apiKey: "AIzaSyCm-mPCPu7tRtbUFdcg9DNkOhu-du4OPC4",
+  authDomain: "chat-94882.firebaseapp.com",
+  projectId: "chat-94882",
+  storageBucket: "chat-94882.firebasestorage.app",
+  messagingSenderId: "375767129705",
+  appId: "1:375767129705:web:82f2e5ef3b62decd8cccf8"
+};
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    signInAnonymously(auth);
+
+    const loginDiv = document.getElementById("login");
+    const chatDiv = document.getElementById("chat");
+    const chatBox = document.getElementById("chatBox");
+    const codeInput = document.getElementById("codeInput");
+    const messageInput = document.getElementById("messageInput");
+
+    loginDiv.style.display = "block";
+    const ACCESS_CODE = "0318";
+
+    window.checkCode = function() {
+      const entered = codeInput.value.trim();
+      if (entered === ACCESS_CODE) {
+        loginDiv.style.display = "none";
+        chatDiv.style.display = "block";
+        loadMessages();
+      } else {
+        alert("Codice errato.");
+      }
+    };
+
+    function loadMessages() {
+      const messagesRef = collection(db, "messages");
+      onSnapshot(messagesRef, (snapshot) => {
+        chatBox.innerHTML = "";
+        snapshot.forEach((doc) => {
+          const msg = doc.data();
+          const div = document.createElement("div");
+          div.textContent = msg.text;
+          chatBox.appendChild(div);
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+      });
+    }
+
+    window.sendMessage = async function() {
+      const text = messageInput.value.trim();
+      if (text) {
+        await addDoc(collection(db, "messages"), {
+          text,
+          createdAt: serverTimestamp()
+        });
+        messageInput.value = "";
+      }
+    };
+  </script>
+</body>
+</html>
